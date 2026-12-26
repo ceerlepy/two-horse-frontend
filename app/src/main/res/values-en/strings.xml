@@ -204,6 +204,7 @@
     <string name="region_tab_turkey">Turkey</string>
     <string name="region_tab_foreign">International</string>
     <string name="coupon_show_generated">Show generated coupons</string>
+    <string name="coupon_all_windows_started">Today\'s six-fold and five-fold pools in this city have all started, so there is no coupon left to play.</string>
     <string name="coupon_next_day_notice">Coupons open in the morning. Some important data arrives on race morning, so we build the coupons with it, for more accurate picks.</string>
     <string name="ask_ai_pick_race">Which race do you want to ask about?</string>
     <string name="foreign_alt_coupon_expand">Show</string>

@@ -450,6 +450,8 @@ interface Strings {
     @Composable
     fun couponNextDayNotice(date: String): String
     @get:Composable
+    val couponAllWindowsStarted: String
+    @get:Composable
     val foreignAltCouponExpand: String
     @get:Composable
     val foreignAltCouponCollapse: String

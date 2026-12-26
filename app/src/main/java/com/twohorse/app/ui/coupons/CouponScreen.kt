@@ -40,6 +40,7 @@ import com.twohorse.app.data.repository.TwoHorseRepository
 import com.twohorse.app.domain.model.Coupon
 import com.twohorse.app.domain.model.CouponLeg
 import com.twohorse.app.domain.model.CouponResult
+import com.twohorse.app.domain.model.CouponWindow
 import com.twohorse.app.domain.model.MembershipUser
 import com.twohorse.app.domain.model.MyCoupon
 import com.twohorse.app.domain.model.Race
@@ -48,6 +49,7 @@ import com.twohorse.app.ui.components.AgfPendingNotice
 import com.twohorse.app.ui.components.SegmentTabs
 import com.twohorse.app.ui.race.InfoButton
 import com.twohorse.app.ui.theme.*
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.OffsetDateTime
@@ -137,20 +139,64 @@ fun CouponScreen(
             mutableStateOf<List<Race>>(emptyList())
         }
 
+    var todayWindows by
+        remember {
+            mutableStateOf<List<CouponWindow>>(emptyList())
+        }
+
     LaunchedEffect(selectedCity, foreign) {
         if (foreign) return@LaunchedEffect
 
         repository.today()
             .onSuccess { today ->
-                todayRaces =
+                val meeting =
                     today.meetings
                         .firstOrNull {
                             it.city.equals(selectedCity, ignoreCase = true)
                         }
-                        ?.races
-                        ?: emptyList()
+
+                todayRaces =
+                    meeting?.races ?: emptyList()
+
+                todayWindows =
+                    meeting?.couponWindows ?: emptyList()
             }
     }
+
+    /* Ticks so a window drops off the screen when its first leg starts. */
+    var nowMillis by
+        remember {
+            mutableLongStateOf(System.currentTimeMillis())
+        }
+
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(15_000)
+            nowMillis = System.currentTimeMillis()
+        }
+    }
+
+    /* Null: no window data, offer every window as before. */
+    val openWindows =
+        openCouponWindows(
+            windows = todayWindows,
+            firstLegStartMillis = { raceNumber ->
+                todayRaces
+                    .firstOrNull { it.number == raceNumber }
+                    ?.let(::couponRaceStartMillis)
+            },
+            nowMillis = nowMillis
+        )
+
+    fun isOpen(windowPool: String, number: Int): Boolean =
+        openWindows == null ||
+            CouponWindowKey(windowPool, number) in openWindows
+
+    fun poolHasOpenWindow(windowPool: String): Boolean =
+        isOpen(windowPool, 1) || isOpen(windowPool, 2)
+
+    val anyWindowOpen =
+        poolHasOpenWindow("sixfold") || poolHasOpenWindow("fivefold")
 
     var budget by
         remember {
@@ -225,6 +271,22 @@ fun CouponScreen(
 
         lastGeneratedPool =
             null
+    }
+
+    /* The chosen window started: move to the next one still open. */
+    LaunchedEffect(openWindows, pool, sixfold) {
+        if (isOpen(pool, sixfold)) return@LaunchedEffect
+
+        val next =
+            listOf("sixfold", "fivefold")
+                .sortedByDescending { it == pool }
+                .flatMap { candidate -> listOf(1, 2).map { candidate to it } }
+                .firstOrNull { (candidate, number) -> isOpen(candidate, number) }
+                ?: return@LaunchedEffect
+
+        invalidateGeneration()
+        pool = next.first
+        sixfold = next.second
     }
 
     suspend fun generate() {
@@ -430,7 +492,8 @@ fun CouponScreen(
                         },
                         enabled =
                             !loading &&
-                            selectedCity.isNotBlank(),
+                            selectedCity.isNotBlank() &&
+                            anyWindowOpen,
                         modifier =
                             Modifier
                                 .fillMaxWidth()
@@ -629,6 +692,27 @@ fun CouponScreen(
             }
         }
 
+        if (!anyWindowOpen) {
+            item {
+                Surface(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 18.dp),
+                    color = PaleGold,
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Text(
+                        text = strings.couponAllWindowsStarted,
+                        modifier = Modifier.padding(14.dp),
+                        color = Ink,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+        } else {
+
         item {
             Column(
                 modifier =
@@ -650,7 +734,7 @@ fun CouponScreen(
                     horizontalArrangement =
                         Arrangement.spacedBy(8.dp)
                 ) {
-                    SelectChip(
+                    if (poolHasOpenWindow("sixfold")) SelectChip(
                         text = strings.poolLabelSixfold,
                         selected =
                             pool == "sixfold",
@@ -663,7 +747,7 @@ fun CouponScreen(
                         }
                     )
 
-                    SelectChip(
+                    if (poolHasOpenWindow("fivefold")) SelectChip(
                         text = strings.poolLabelFivefold,
                         selected =
                             pool == "fivefold",
@@ -700,7 +784,7 @@ fun CouponScreen(
                     horizontalArrangement =
                         Arrangement.spacedBy(8.dp)
                 ) {
-                    SelectChip(
+                    if (isOpen(pool, 1)) SelectChip(
                         text = strings.couponWindowOrdinal(1, poolLabel(pool)),
                         selected =
                             sixfold == 1,
@@ -716,7 +800,7 @@ fun CouponScreen(
                         }
                     )
 
-                    SelectChip(
+                    if (isOpen(pool, 2)) SelectChip(
                         text = strings.couponWindowOrdinal(2, poolLabel(pool)),
                         selected =
                             sixfold == 2,
@@ -733,6 +817,8 @@ fun CouponScreen(
                     )
                 }
             }
+        }
+
         }
 
         item {

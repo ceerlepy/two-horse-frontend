@@ -204,6 +204,7 @@
     <string name="region_tab_turkey">Türkiye</string>
     <string name="region_tab_foreign">Yurt dışı</string>
     <string name="coupon_show_generated">Oluşturulan kuponları göster</string>
+    <string name="coupon_all_windows_started">Bu şehrin bugünkü altılı ve beşlileri başladı, oynanabilecek kupon kalmadı.</string>
     <string name="coupon_next_day_notice">Kuponlar sabah açılır. Bazı önemli veriler yarış sabahı geldiği için kuponları o verilerle, daha isabetli hazırlıyoruz.</string>
     <string name="ask_ai_pick_race">Hangi koşuyu soracaksın?</string>
     <string name="foreign_alt_coupon_expand">Göster</string>

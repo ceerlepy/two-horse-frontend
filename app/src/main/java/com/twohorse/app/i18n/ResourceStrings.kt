@@ -689,6 +689,9 @@ object ResourceStrings : Strings {
     override fun couponNextDayNotice(date: String): String =
         stringResource(R.string.coupon_next_day_notice, date)
 
+    override val couponAllWindowsStarted: String
+        @Composable get() = stringResource(R.string.coupon_all_windows_started)
+
     override val foreignAltCouponExpand: String
         @Composable get() = stringResource(R.string.foreign_alt_coupon_expand)
 

@@ -1785,9 +1785,28 @@ private fun JSONObject.doubleOrNull(key: String): Double? =
         return Meeting(
             city = city,
             date = meetingDate,
-            races = races
+            races = races,
+            couponWindows = parseCouponWindows(json.optJSONArray("couponWindows"))
         )
     }
+
+    private fun parseCouponWindows(
+        array: JSONArray?
+    ): List<CouponWindow> =
+        buildList {
+            if (array == null) return@buildList
+
+            for (i in 0 until array.length()) {
+                val item = array.optJSONObject(i) ?: continue
+                val pool = item.optString("pool")
+                val number = item.optInt("windowNumber")
+                val startRace = item.optInt("startRace")
+
+                if (pool.isNotBlank() && number > 0 && startRace > 0) {
+                    add(CouponWindow(pool, number, startRace))
+                }
+            }
+        }
 
     private fun parseRace(
         json: JSONObject,
