@@ -146,7 +146,16 @@ data class Race(
 data class Meeting(
     val city: String,
     val date: String,
-    val races: List<Race> = emptyList()
+    val races: List<Race> = emptyList(),
+    /* The meeting's altılı/beşli windows; empty on an older backend. */
+    val couponWindows: List<CouponWindow> = emptyList()
+)
+
+/* One TJK pool window: "sixfold" (altılı) or "fivefold" (beşli), 1st or 2nd, from its first leg. */
+data class CouponWindow(
+    val pool: String,
+    val number: Int,
+    val startRace: Int
 )
 
 data class TodayData(
