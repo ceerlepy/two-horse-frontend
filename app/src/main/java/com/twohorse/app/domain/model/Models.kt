@@ -139,6 +139,8 @@ data class Race(
     val surpriseNumber: Int? = null,
     /* TJK has not opened AGF yet: no model score, advice or coupon. */
     val agfPending: Boolean = false,
+    /* Stored gallops are current; otherwise the İdman tab is hidden. */
+    val trainingAvailable: Boolean = false,
     /* Tomorrow's card: the no-AGF model favourite (paid tiers). */
     val modelFavoriteNumber: Int? = null
 )

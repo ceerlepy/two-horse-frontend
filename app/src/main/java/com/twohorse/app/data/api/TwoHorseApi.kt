@@ -2003,6 +2003,12 @@ private fun JSONObject.doubleOrNull(key: String): Double? =
                     false
                 ),
 
+            trainingAvailable =
+                json.optBoolean(
+                    "trainingAvailable",
+                    false
+                ),
+
             modelFavoriteNumber =
                 json.firstInt(
                     "modelFavoriteNumber"
