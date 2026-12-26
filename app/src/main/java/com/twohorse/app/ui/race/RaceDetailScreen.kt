@@ -125,11 +125,22 @@ fun RaceDetailScreen(
             mutableStateOf(false)
         }
 
-    /* 0 = race analysis, 1 = training gallops, 2 = recent runs. */
     var selectedTab by
         rememberSaveable(race.city, race.number) {
-            mutableIntStateOf(0)
+            mutableStateOf(RaceTab.Race)
         }
+
+    /* The server flags races whose stored gallops are current; without
+     * that the İdman tab is left out rather than shown empty. */
+    val visibleTabs =
+        listOfNotNull(
+            RaceTab.Race,
+            RaceTab.Training.takeIf { currentRace.trainingAvailable },
+            RaceTab.Form
+        )
+
+    val activeTab =
+        selectedTab.takeIf { it in visibleTabs } ?: RaceTab.Race
 
     LaunchedEffect(
         refreshKey,
@@ -318,17 +329,19 @@ fun RaceDetailScreen(
         item {
             SegmentTabs(
                 labels =
-                    listOf(
-                        strings.raceTabRace,
-                        strings.raceTabTraining,
-                        strings.raceTabForm
-                    ),
-                selectedIndex = selectedTab,
-                onSelect = { selectedTab = it }
+                    visibleTabs.map { tab ->
+                        when (tab) {
+                            RaceTab.Race -> strings.raceTabRace
+                            RaceTab.Training -> strings.raceTabTraining
+                            RaceTab.Form -> strings.raceTabForm
+                        }
+                    },
+                selectedIndex = visibleTabs.indexOf(activeTab),
+                onSelect = { selectedTab = visibleTabs[it] }
             )
         }
 
-        if (selectedTab == 1) {
+        if (activeTab == RaceTab.Training) {
             item {
                 Column(
                     modifier =
@@ -347,7 +360,7 @@ fun RaceDetailScreen(
             }
         }
 
-        if (selectedTab == 2) {
+        if (activeTab == RaceTab.Form) {
             item {
                 Column(
                     modifier =
@@ -366,7 +379,7 @@ fun RaceDetailScreen(
             }
         }
 
-        if (selectedTab == 0) favorite?.let {
+        if (activeTab == RaceTab.Race) favorite?.let {
             item {
                 Column(
                     modifier =
@@ -384,7 +397,7 @@ fun RaceDetailScreen(
             }
         }
 
-        if (selectedTab == 0) item {
+        if (activeTab == RaceTab.Race) item {
             Column(
                 modifier =
                     Modifier.padding(
@@ -397,7 +410,7 @@ fun RaceDetailScreen(
             }
         }
 
-        if (selectedTab == 0) item {
+        if (activeTab == RaceTab.Race) item {
             Column(
                 modifier =
                     Modifier.padding(
@@ -435,7 +448,7 @@ fun RaceDetailScreen(
         }
 
         if (
-            selectedTab == 0 &&
+            activeTab == RaceTab.Race &&
             horses.isNotEmpty()
         ) {
             item {
@@ -487,7 +500,7 @@ fun RaceDetailScreen(
             }
         }
 
-        if (selectedTab == 0 && Config.SHOW_MODEL_DIAGNOSTICS) item {
+        if (activeTab == RaceTab.Race && Config.SHOW_MODEL_DIAGNOSTICS) item {
             Column(
                 modifier =
                     Modifier.padding(
@@ -506,7 +519,7 @@ fun RaceDetailScreen(
         }
 
         if (
-            selectedTab == 0 &&
+            activeTab == RaceTab.Race &&
             Config.SHOW_MODEL_DIAGNOSTICS &&
             deepExpanded
         ) {
@@ -1198,6 +1211,14 @@ private fun ExpandableAnalysisHeader(
         )
     }
 }
+
+/* Race screen tabs, in display order. */
+private enum class RaceTab {
+    Race,
+    Training,
+    Form
+}
+
 
 private sealed interface TrainingLoadState {
     data object Idle : TrainingLoadState
